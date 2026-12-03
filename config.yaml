@@ -1,0 +1,35 @@
+# 国寿e学刷课工具配置
+# 所有路径均为相对项目根目录，不会写入系统盘
+
+# 并发刷课路数（单浏览器多标签页，实测 10 路可行）
+workers: 60
+
+# 时间轮轮询间隔（秒）：每门课打开后定时刷新页面状态
+poll_interval: 30
+
+# 浏览器模式：true = 无头（默认），false = 有头
+headless: true
+
+# 页面操作超时（毫秒）
+timeout: 30000
+
+# 等待手动登录/扫码的最长时间（秒）
+login_wait: 300
+
+# 单门课判定完成后的宽限次数（连续 N 次轮询仍显示完成才落地为 done）
+# 用于避免页面状态延迟导致的误判
+confirm_rounds: 2
+
+# 视频快进：true = 直接跳到视频结尾附近触发 ended，几秒内把环节标记「已学完」
+# （内容进度快速刷满）；false = 正常从头播放。注意：快进只加速「内容进度」，
+# 「学习时长」仍需真实时间累计，请确保应学习时长已达标或愿意等待。
+fast_forward: true
+
+# 文件路径（相对项目根目录）
+auth_file: auth.json
+progress_file: progress.json
+links_file: links.txt
+log_dir: logs
+
+# 平台根地址
+base_url: https://elearningbluefe.e-chinalife.com

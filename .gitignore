@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 登录态与进度（敏感，不入库）
+auth.json
+progress.json
+
+# 项目备份归档（内含 auth.json 等敏感信息，不入库）
+e-chinalife.zip
+
+# 日志
+logs/
+
+# 本地配置覆盖
+config.local.yaml
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 工具目录
+.codegraph/
+.omo/
