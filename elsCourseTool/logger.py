@@ -17,7 +17,7 @@ class TeeLogger:
         log_dir.mkdir(parents=True, exist_ok=True)
         log_file = log_dir / f"run-{datetime.now():%Y%m%d-%H%M%S}.log"
 
-        self._logger = logging.getLogger("els-course")
+        self._logger = logging.getLogger("elsCourseTool")
         self._logger.setLevel(logging.INFO)
         self._logger.handlers.clear()
 

@@ -1,4 +1,4 @@
-# 国寿e学刷课工具（els-course）
+# elsCourseTool
 
 自动批量刷国寿e学课程：打开链接 → 自动学习（视频播放 / 文档滚动+计时 / 图片章节逐个切换）→ 按「应学习时长」时间轮轮询 → 达标即判定完成 → 下一门。无人值守，支持断点续跑。
 
@@ -113,7 +113,7 @@ python main.py --account bob
 ├── main.py            # 命令行入口
 ├── config.yaml        # 配置
 ├── links.txt          # 输入链接（每行一个）
-├── elscourse/
+├── elsCourseTool/
 │   ├── config.py      # 配置加载
 │   ├── auth.py        # 登录态管理
 │   ├── links.py       # 链接解析与专栏展开

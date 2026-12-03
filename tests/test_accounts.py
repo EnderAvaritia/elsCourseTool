@@ -7,13 +7,13 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from elscourse.accounts import (
+from elsCourseTool.accounts import (
     check_isolation,
     find_account_config,
     scaffold_account,
     validate_account_name,
 )
-from elscourse.config import Config
+from elsCourseTool.config import Config
 
 
 class AccountTestBase(unittest.TestCase):
@@ -23,8 +23,8 @@ class AccountTestBase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self._patchers = [
-            mock.patch("elscourse.config.PROJECT_ROOT", self.root),
-            mock.patch("elscourse.accounts.PROJECT_ROOT", self.root),
+            mock.patch("elsCourseTool.config.PROJECT_ROOT", self.root),
+            mock.patch("elsCourseTool.accounts.PROJECT_ROOT", self.root),
         ]
         for p in self._patchers:
             p.start()

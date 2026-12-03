@@ -21,22 +21,22 @@ from urllib.parse import urlparse
 
 from playwright.async_api import async_playwright
 
-from elscourse.accounts import (
+from elsCourseTool.accounts import (
     check_isolation,
     find_account_config,
     scaffold_account,
     validate_account_name,
 )
-from elscourse.auth import (
+from elsCourseTool.auth import (
     ensure_login,
     session_restore_init_script,
     _validate_stored_state,
 )
-from elscourse.config import Config
-from elscourse.links import Target, parse_targets
-from elscourse.logger import TeeLogger
-from elscourse.progress import ProgressStore
-from elscourse.scheduler import run_batch
+from elsCourseTool.config import Config
+from elsCourseTool.links import Target, parse_targets
+from elsCourseTool.logger import TeeLogger
+from elsCourseTool.progress import ProgressStore
+from elsCourseTool.scheduler import run_batch
 
 
 def _fix_console_encoding() -> None:

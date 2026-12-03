@@ -5,22 +5,22 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from elscourse.learner import (
+from elsCourseTool.learner import (
     CourseState,
     course_is_expired,
     is_picture_item_name,
     parse_course_state,
     parse_viewing_name,
 )
-from elscourse.auth import infer_login_state
-from elscourse.links import (
+from elsCourseTool.auth import infer_login_state
+from elsCourseTool.links import (
     Target,
     api_host_for,
     course_url_from_column,
     parse_targets,
 )
-from elscourse.progress import ProgressStore
-from elscourse.config import Config
+from elsCourseTool.progress import ProgressStore
+from elsCourseTool.config import Config
 
 BASE = "https://elearningbluefe.e-chinalife.com"
 
