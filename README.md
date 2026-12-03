@@ -102,8 +102,9 @@ python main.py --account bob
 
 ## 断点续跑
 
-- 每门课的状态实时写入 `progress.json`（gitignore）：`pending` / `learning` / `done`
+- 每门课的状态实时写入 `progress.json`（gitignore）：`pending` / `learning` / `done` / `expired`
 - 中途中断后重跑，自动跳过已完成的课程
+- `expired`：课程学习期限已在平台「已结束」、没有学习入口（去学习/继续学习/开始学习），无法学习，自动跳过且不再重试
 - 完成结果同时输出到控制台摘要和 `logs/run-<时间>.log`
 
 ## 目录结构

@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from elscourse.learner import (
     CourseState,
+    course_is_expired,
     is_picture_item_name,
     parse_course_state,
     parse_viewing_name,
@@ -80,6 +81,29 @@ class TestParseCourseState(unittest.TestCase):
             s = parse_course_state(text)
             self.assertIsNotNone(s, text)
             self.assertTrue(s.done, text)
+
+
+class TestCourseIsExpired(unittest.TestCase):
+    def test_expired_no_study_button(self):
+        # 页面显示「已结束」且没有学习入口按钮 → 过期
+        text = "2025年诚信小视频 8分钟/8分钟 学习状态 未完成 已学习内容0.0% 已结束"
+        self.assertTrue(course_is_expired(text))
+
+    def test_ended_marker_with_study_button_not_expired(self):
+        # 即便页面出现「已结束」，只要有学习入口按钮就不算过期
+        text = "某活动已结束 去学习 已学习内容0.0%"
+        self.assertFalse(course_is_expired(text))
+
+    def test_study_button_without_ended_marker_not_expired(self):
+        text = "去学习 已学习内容0.0% 应学习内容100.0%"
+        self.assertFalse(course_is_expired(text))
+
+    def test_continue_study_button_not_expired(self):
+        text = "已结束 继续学习 已学习内容50.0%"
+        self.assertFalse(course_is_expired(text))
+
+    def test_plain_text_not_expired(self):
+        self.assertFalse(course_is_expired("普通课程页面 没有相关标记"))
 
 
 class TestParseTargets(unittest.TestCase):
@@ -159,10 +183,12 @@ class TestProgressStore(unittest.TestCase):
         store = ProgressStore(cfg)
         try:
             store.set_status("u1", "done")
+            store.set_status("u2", "expired")
+            # done 与 expired 都不再算待刷
             urls = store.pending_urls(["u1", "u2", "u3"])
-            self.assertEqual(urls, ["u2", "u3"])
-            store.set_status("u2", "done")
-            self.assertEqual(store.pending_urls(["u1", "u2", "u3"]), ["u3"])
+            self.assertEqual(urls, ["u3"])
+            store.set_status("u3", "done")
+            self.assertEqual(store.pending_urls(["u1", "u2", "u3"]), [])
         finally:
             if store.path.exists():
                 store.path.unlink()

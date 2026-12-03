@@ -11,7 +11,7 @@ from .auth import session_restore_init_script
 from .learner import learn_course
 from .links import Target, expand_column
 from .logger import TeeLogger
-from .progress import DONE, ERROR, LEARNING, PENDING, ProgressStore
+from .progress import DONE, ERROR, EXPIRED, LEARNING, PENDING, ProgressStore
 
 
 async def _collect_course_urls(
@@ -72,6 +72,8 @@ async def _learn_one(
             await ctx.close()
         if status == "done":
             store.set_status(url, DONE, note="learned")
+        elif status == "expired":
+            store.set_status(url, EXPIRED, note="course ended/expired")
         elif status == "error":
             prev = store.get_status(url)
             retries = 0

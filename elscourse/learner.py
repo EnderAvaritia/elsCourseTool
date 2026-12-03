@@ -11,6 +11,11 @@
   （应学习 0 分钟），打开显示即累计，约 1 分钟/张标记「已学完」；
   多图片课程需逐个点击未学完的图片章节推进（见 advance_picture_step）。
 - 进度上报：videoO 页面每 refreshFrequency 分钟调 course/play/{id}/refresh，完成时调 play/save
+- VIDEO 自动播放：带音轨视频在无头 Chromium 下不静音会被自动播放策略拒绝，play() 返回
+  失败、视频停在 paused、永远到不了 ended，环节就不会标记「已学完」→ 内容进度卡住。
+  因此播放前必须 v.muted = true；开启 fast_forward 时再跳到结尾附近快速触发 ended。
+- 已结束课程：学习期限已过，页面显示「已结束」且没有学习入口按钮（去学习/继续学习/
+  开始学习），平台已关闭，无法学习（见 course_is_expired），直接跳过不再重试。
 - 完成判定：以课程详情页「已学习时长≥应学习时长 且 内容进度≥100%」为准
 """
 from __future__ import annotations
@@ -47,6 +52,12 @@ EPS = 0.05  # 浮点比较容差（分钟）
 
 # 学习页会话 key
 SESSION_STORE_KEY = "studentpc-store"
+
+# 学习入口按钮文案（不同课程/状态下可能是「去学习 / 继续学习 / 开始学习」）
+STUDY_BUTTON_TEXTS = ("去学习", "继续学习", "开始学习")
+
+# 课程已结束/过期标记：学习期限已过，平台关闭学习入口，页面上没有学习按钮
+EXPIRED_MARKERS = ("已结束",)
 
 # 完成上报接口（videoO 页自带上报，无需手动调用；保留常量供诊断）
 REFRESH_API = "/els/learner-study/api/course/play/{course_id}/refresh"
@@ -93,6 +104,16 @@ def parse_course_state(text: str) -> CourseState | None:
     if any(m in compact for m in DONE_MARKERS):
         return CourseState(learned_min=10**9, required_min=0.0, learned_pct=100.0, required_pct=100.0)
     return None
+
+
+def course_is_expired(text: str) -> bool:
+    """页面文本是否表明课程「已结束」且无学习入口（平台已关闭，无法学习）。
+
+    判定条件：出现「已结束」等标记，且页面上找不到任何学习入口按钮
+    （去学习/继续学习/开始学习）。有学习按钮的课程一律不视为过期。
+    """
+    has_study_btn = any(t in text for t in STUDY_BUTTON_TEXTS)
+    return not has_study_btn and any(m in text for m in EXPIRED_MARKERS)
 
 
 async def page_text(page: Page) -> str:
@@ -179,13 +200,25 @@ def _is_course_detail_url(url: str) -> bool:
 
 
 async def open_study_popup(page: Page, cfg: Config, logger) -> Page | None:
-    """在课程详情页真实点击「去学习」，打开学习 popup 并同步 store。
+    """在课程详情页真实点击「去学习/继续学习/开始学习」，打开学习 popup 并同步 store。
 
-    返回 popup 页面；失败返回 None。
+    先探测页面存在哪个学习入口按钮再点击，避免已结束/无入口课程白等 10 秒点击超时。
+    返回 popup 页面；无学习入口或失败返回 None。
     """
     try:
+        trigger = None
+        for txt in STUDY_BUTTON_TEXTS:
+            loc = page.locator(f"text={txt}")
+            if await loc.count() > 0:
+                trigger = loc.first
+                break
+        if trigger is None:
+            logger.warning("找不到学习入口按钮(%s)，课程可能已结束或不可学习",
+                           "/".join(STUDY_BUTTON_TEXTS))
+            return None
+
         async with page.context.expect_page(timeout=15000) as pi:
-            await page.locator("text=去学习").first.click(timeout=10000)
+            await trigger.click(timeout=10000)
         popup = await pi.value
         await popup.wait_for_load_state("domcontentloaded")
         await popup.wait_for_timeout(2500)
@@ -203,7 +236,7 @@ async def open_study_popup(page: Page, cfg: Config, logger) -> Page | None:
             await popup.wait_for_timeout(4000)
         return popup
     except PlaywrightTimeout:
-        logger.warning("点击「去学习」超时，课程页可能无此按钮")
+        logger.warning("点击学习入口超时或学习页未弹出")
         return None
     except Exception as exc:  # noqa: BLE001
         logger.warning("打开学习页失败: %s", exc)
@@ -570,8 +603,9 @@ async def learn_course(
     logger,
     check_done_fn=None,
 ) -> str:
-    """刷单门课程。返回状态：done / error。
+    """刷单门课程。返回状态：done / expired / error。
 
+    expired 表示课程学习期限已结束、平台无学习入口，无法学习（应跳过且不再重试）。
     check_done_fn: 可选的额外完成判定回调（预留，未使用）。
     """
     try:
@@ -586,6 +620,11 @@ async def learn_course(
         if state.done:
             logger.info("%s课程已完成，跳过: %s", label, url)
             return "done"
+
+        # 过期/已结束：页面无学习入口按钮且出现「已结束」→ 平台已关闭，无法学习
+        if course_is_expired(text):
+            logger.info("%s课程已结束(过期)，平台无学习入口，跳过: %s", label, url)
+            return "expired"
 
         # 打开学习 popup 并同步 store
         popup = await open_study_popup(page, cfg, logger)

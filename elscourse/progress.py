@@ -13,6 +13,7 @@ PENDING = "pending"
 LEARNING = "learning"
 DONE = "done"
 ERROR = "error"
+EXPIRED = "expired"  # 平台已结束/过期，无学习入口，无法学习（跳过且不再重试）
 
 
 class ProgressStore:
@@ -52,5 +53,5 @@ class ProgressStore:
             self._save()
 
     def pending_urls(self, urls: list[str]) -> list[str]:
-        """返回尚未完成（非 done）的 url 列表，保持原顺序。"""
-        return [u for u in urls if self.get_status(u) != DONE]
+        """返回尚未完成（非 done/expired）的 url 列表，保持原顺序。"""
+        return [u for u in urls if self.get_status(u) not in (DONE, EXPIRED)]

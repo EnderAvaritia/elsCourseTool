@@ -267,8 +267,9 @@ async def main() -> int:
             await browser.close()
 
     logger.info(
-        "批次结束: done=%s error=%s 日志: %s",
+        "批次结束: done=%s expired=%s error=%s 日志: %s",
         stats.get("done", 0),
+        stats.get("expired", 0),
         stats.get("error", 0),
         logger.log_file,
     )
